@@ -1,5 +1,7 @@
 # Roadmap: 16 daily releases
 
+> **v2.0.0-native (Dec 23, 2026):** Spatial Focus Sanctuary is now a **native Kotlin + PICO OS 6 Spatial SDK (BOM 6.3.4)** app; the Gradle project lives at the repository root. The day-by-day goals below stay the plan. File paths written for the earlier browser prototype now map to the native Kotlin sources: timer and settings → `timer/FocusTimerController.kt` and `SanctuarySession.kt`, sounds → `audio/SpatialSoundscapeEngine.kt`, room and orbs → `ui/SanctuaryRoomScreen.kt`, controls → `ui/SoundscapeMixerPanel.kt`. As a native app it works offline by default, and PICO input / Stage features will use the PICO Spatial SDK.
+
 One small, finished feature per day, each as its own commit and release tag.
 Every change must keep the safety rules: slow visuals (well under 3 Hz), smooth audio ramps,
 24 Hz high-pass, safety limiter, and no medical claims.

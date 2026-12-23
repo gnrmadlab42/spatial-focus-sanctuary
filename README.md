@@ -1,67 +1,63 @@
 # Spatial Focus Sanctuary
 
-A free, open-source **3D spatial ambient sound and focus timer room**.
-It works in the **PICO Browser** (immersive WebXR VR) and in normal desktop and mobile browsers (Desktop 3D Mode).
+**A free, open-source native Kotlin spatial ambient sound and focus timer room for PICO OS 6, built with the official PICO Spatial SDK (BOM 6.3.4).**
 
-No build step. No audio files. Every sound is made live in the browser with the Web Audio API.
+No audio files. Every sound is synthesised live in Kotlin and played through Android `AudioTrack`.
 Made by **G&R Mad Lab 42 LLC** for the *Build with AI – PICO Space Program* hackathon. MIT licensed.
 
 > Not a medical or therapy tool. It makes no health claims.
 
 ---
 
+## Native Kotlin + PICO OS 6 Spatial SDK architecture
+
+The repository root **is** the Android Studio / Gradle project. Everything visible and audible is native Kotlin and Compose rendered through the PICO Spatial UI. There is no web view.
+
+| Piece | What it does |
+| --- | --- |
+| `FocusSanctuaryApplication` | Registers two native PICO OS 6 Spatial `WindowContainer`s through `launch { }`: the sanctuary room (`DefaultWindowContainer`, 1600 x 900, resizable) and the companion soundscape & timer panel (`WindowContainer` `spatial_focus_mixer`, 520 x 760). |
+| `LaunchActivity` | Extends the SDK's `SpatialLaunchActivity`. The manifest carries the official `pico.spatial.windowcontainer.*` metadata. |
+| `audio/SpatialSoundscapeEngine` | Native `AudioTrack` (44.1 kHz, PCM 16-bit, stereo) procedural engine: Soft Rain (Voss-McCartney pink noise), Deep Wind (filtered brown noise with slow gust LFO), Sanctuary Pad (C3 / G3 / D4 harmonic drone), optional Binaural Focus layer (off by default; 200 Hz left / 210 Hz or 214 Hz right, pure stereo), dual 24 Hz high-pass filters, soft-clipping master safety limiter (-2 dBFS) and gentle transition chimes. |
+| `timer/FocusTimerController` | Coroutine `StateFlow` Pomodoro controller: focus → break → complete, presets 25/5, 50/10 and 15/3, start / pause / reset / skip, drift-free monotonic timing, chime cues on transitions. |
+| `ui/SanctuaryRoomScreen` | Main spatial panel inside `PicoTheme`: Compose `Canvas` room with the central breathing timer orb (0.05–0.12 Hz), progress ring, MM:SS readout, and four interactive sound orbs (tap to toggle; tap the timer orb to start/pause). |
+| `ui/SoundscapeMixerPanel` | Companion spatial panel: timer transport and presets, master level, mute, per-layer switches and levels, binaural beat choice, reduced-motion toggle and output meter. Opened with `LocalSpatialNavigator`. |
+
+Official SDK dependencies (from `https://artifact.bytedance.com/repository/Volcengine`):
+
+```kotlin
+implementation(platform("com.pico.spatial:bom:6.3.4"))
+implementation("com.pico.spatial.core:core")
+implementation("com.pico.spatial.foundation:foundation")
+implementation("com.pico.spatial.ui:foundation")
+implementation("com.pico.spatial.ui:platform")
+implementation("com.pico.spatial.ui:design")
+```
+
+As required by PICO Spatial UI, the standard AndroidX Compose `ui`, `ui-graphics`, `ui-text` and `foundation` artifacts are excluded so the Spatial UI equivalents are used.
+
 ## Features
 
-- **Focus timer** with presets **25 / 5**, **15 / 3** and **45 / 10** (focus / break, minutes).
-  - Focus ends → a soft chime → break starts on its own.
-  - Break ends → a soft chime → the round is counted and the timer waits for you to start the next focus.
-- **Central 3D timer orb** with a progress ring and a clear `MM:SS` + `FOCUS` / `BREAK` readout.
-  Colours slowly shift from calm indigo/teal (focus) to warm amber/sage (break).
-- **Four sound orbs placed around you in 3D:**
+- **Focus timer** with presets **25 / 5**, **50 / 10** and **15 / 3** (focus / break, minutes).
+  - Focus ends → a soft descending chime → break starts on its own.
+  - Break ends → a soft rising chime → the round is counted and the timer waits for you to start the next focus.
+- **Central breathing timer orb** with a progress ring and a clear `MM:SS` + `FOCUS` / `BREAK` / `COMPLETE` readout.
+  Colours shift slowly from calm teal/indigo (focus) to warm amber/sage (break).
+- **Four sound orbs placed around the room:**
 
   | Orb | Place | Sound |
   |---|---|---|
-  | Soft Rain | front-left | Pink noise, gently band-shaped, slow air movement |
+  | Soft Rain | front-left | Voss-McCartney pink noise, gently band-shaped, slow air movement, sparse soft droplets |
   | Deep Wind | front-right | Brown noise, warm low-pass, slow gusts |
-  | Sanctuary Pad | back-left, raised | Warm drone: C3 + G3 open fifth, D4 major 9th, slow breathing |
+  | Sanctuary Pad | back-left, raised | Warm drone: C3 + G3 open fifth, D4 major ninth, slow breathing |
   | Binaural Focus | back-right, raised | **Optional, off by default, headphones only** |
 
-- **Spatial audio:** Soft Rain, Deep Wind and Sanctuary Pad each play through an `HRTF` `PannerNode`
-  placed at its orb. The listener follows your head (camera / VR headset pose) every frame, so sounds
-  stay anchored in the room as you turn. The binaural layer stays plain stereo on purpose, because
-  spatial panning would mix the two ears and destroy the beat. Its orb is a visual switch.
+- **Spatial placement:** Soft Rain, Deep Wind and Sanctuary Pad are placed with constant-power panning plus a small
+  interaural delay and level cue for the far ear. Full HRTF convolution is planned on the roadmap. The binaural layer
+  stays plain stereo on purpose, because spatial panning would mix the two ears and destroy the beat. Its orb is a switch.
 - **Interaction**
-  - Desktop / touch: drag to look around, click the timer orb to start/pause, click a sound orb to turn it on/off.
-  - VR: point with the PICO controller laser and pull the trigger to select an orb.
-  - HUD buttons and sliders for everything, plus keys: `Space` start/pause, `R` reset, `M` mute.
-- **Enter VR** button checks WebXR support. If VR is not available it shows **Desktop 3D Mode**.
-
-## Quick start
-
-### Local
-
-Any static web server works. For example:
-
-```bash
-cd spatial-focus-sanctuary
-python3 -m http.server 8000
-# open http://localhost:8000
-```
-
-(Opening `index.html` straight from disk will not work, because browsers block ES modules on `file://`.)
-
-### GitHub Pages
-
-Push the folder as-is and turn on Pages for the branch root. All paths are relative.
-
-### PICO headset
-
-1. Host the folder over **HTTPS** (for example GitHub Pages). WebXR needs a secure context.
-2. Open the URL in **PICO Browser**.
-3. Tap **Start** once (browsers only allow sound after a tap).
-4. Tap **Enter VR**. Point at an orb with the controller and pull the trigger.
-
-Three.js r170 is loaded from jsDelivr through an import map, so the first load needs internet.
+  - Tap the timer orb to start/pause; tap a sound orb to turn it on/off.
+  - Bottom strip: Start/Pause, Reset, Skip, Mute and **Soundscape & Timer** (opens the companion panel).
+  - The companion panel has every slider and switch.
 
 ## Sound psychology foundations
 
@@ -101,57 +97,72 @@ The design follows published research where it exists, and says so where evidenc
 
 **Audio**
 
-- Master chain: layers → **two 24 Hz high-pass filters** → master gain → **safety limiter**
-  (`DynamicsCompressorNode`, threshold −6 dB, ratio 20:1, 3 ms attack) → output.
-- Calm default level. In a headless Chrome test the default mix peaked around −20 dBFS.
-  With every layer and the master at maximum, the peak stayed around −2 dBFS (limiter working).
-- All level changes use smooth ramps (`setTargetAtTime`), including fades when layers turn on/off and mute. No clicks or pops.
-- Noise loops are crossfaded at the loop point so the loop is seamless.
-- Chimes have a soft ~80 ms attack and a natural decay.
+- Master chain: layers → **two cascaded 24 Hz high-pass filters** per channel → master gain →
+  **soft-clipping safety limiter** (linear below 70% of the ceiling, tanh knee) with a ceiling of −2 dBFS → output.
+- Calm default level. The output meter in the companion panel shows the live peak in dBFS.
+- All level changes are smoothed (about 250 ms one-pole smoothing), including fades when layers turn on/off and mute,
+  plus a short fade-in at start. No clicks or pops.
+- Noise is generated continuously, so there are no loop points.
+- Chimes have a soft raised-cosine attack of about 80 ms and a natural exponential decay.
 
 **Visuals**
 
-- All breathing and glow motion is slow: timer orb 0.12 Hz, sound orbs 0.10 Hz, audio modulation 0.03–0.08 Hz.
+- All breathing motion is slow: timer orb 0.12 Hz while running (0.05 Hz idle), sound orbs 0.10 Hz, floor shimmer 0.03 Hz.
   All are far below 3 Hz, with no flashing or strobing. Stars are static.
-- A solid floor platform, floor rings and a far horizon ring give a stable reference for VR comfort.
-- `prefers-reduced-motion` makes the breathing even smaller.
-- Mode colour changes blend slowly (about 2 s).
+- A grounded floor, floor rings and a horizon line give a stable reference for comfort.
+- The **Reduced motion** toggle makes the breathing even smaller.
+- Mode colour changes blend slowly.
 
 **Interface**
 
-- Plain, short labels, high contrast, calm twilight colours, large touch targets (44 px), visible focus outlines.
-- Status messages are announced to screen readers (`aria-live`).
+- Plain, short labels, high contrast, calm twilight colours, large targets for gaze-and-pinch.
+
+## Build and run
+
+Requirements: Android Studio (Ladybug or newer) or a command-line Android SDK with platform 35, JDK 17.
+
+```bash
+git clone https://github.com/gnrmadlab42/spatial-focus-sanctuary.git
+cd spatial-focus-sanctuary
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Headphones are recommended, and required for the optional binaural layer.
 
 ## Project structure
 
 ```
 spatial-focus-sanctuary/
-├── index.html          # Entry point, HUD controls, Three.js import map
-├── styles.css          # Calm, low-glare, responsive UI
-├── js/
-│   ├── app.js          # Timer state machine, UI bindings, keyboard shortcuts
-│   ├── audio-engine.js # Procedural Web Audio engine, spatial panners, safety chain
-│   └── scene.js        # Three.js scene, WebXR, orbs, raycast + controller selection
-├── LICENSE             # MIT
+├── settings.gradle.kts          # Gradle root (Volcengine Maven for the PICO Spatial SDK)
+├── build.gradle.kts             # Plugin versions
+├── gradle.properties
+├── gradlew, gradle/wrapper/     # Gradle wrapper
+├── app/
+│   ├── build.gradle.kts         # PICO Spatial SDK BOM 6.3.4 dependencies
+│   └── src/main/
+│       ├── AndroidManifest.xml  # SpatialLaunchActivity + pico.spatial.windowcontainer.* metadata
+│       ├── java/com/gnrmadlab42/spatialfocussanctuary/
+│       │   ├── LaunchActivity.kt
+│       │   ├── FocusSanctuaryApplication.kt
+│       │   ├── SanctuarySession.kt
+│       │   ├── audio/SpatialSoundscapeEngine.kt
+│       │   ├── timer/FocusTimerController.kt
+│       │   └── ui/
+│       │       ├── SanctuaryRoomScreen.kt
+│       │       ├── SoundscapeMixerPanel.kt
+│       │       └── SanctuaryControls.kt
+│       └── res/values/          # App name and spatial theme
+├── LICENSE                      # MIT
 ├── README.md
-└── ROADMAP.md          # 16-day plan
+└── ROADMAP.md                   # 16-day plan
 ```
 
-## Browser notes
+## Status
 
-- WebXR needs HTTPS (or `localhost`) and a browser with `immersive-vr` support, such as PICO Browser.
-- HRTF spatial audio works best with **headphones**.
-- If WebGL is not available, the timer and sounds still work from the HUD.
-- v1 has been smoke-tested in headless desktop Chrome only. It has not yet been tested on a real PICO headset.
+- Builds cleanly with `./gradlew assembleDebug` (Kotlin 2.0.21, AGP 8.7.3, compileSdk 35, minSdk 29).
+- Not yet tested on a real PICO headset or the PICO emulator.
 
 ## License
 
 [MIT](LICENSE) © 2026 G&R Mad Lab 42 LLC.
-Three.js (MIT) is loaded from jsDelivr and is not bundled.
-
-## PICO OS 6 Spatial SDK (Android / Kotlin — Track A)
-
-The `android/` module integrates the official **PICO OS 6 Spatial SDK (`com.pico.spatial:bom:6.3.4`)** via Volcengine Maven:
-- `SpatialLaunchActivity` entry point and `SpatialApplication` registering `DefaultWindowContainer` (1600×900 free-resize world-scaled spatial panel) plus a companion `WindowContainer` (`spatial_focus_sanctuary_controls`).
-- `PicoTheme` & `LocalSpatialNavigator` spatial UI composition in `SpatialStageScreen.kt`.
-- Official `pico.spatial.windowcontainer.*` manifest metadata in `AndroidManifest.xml`.
