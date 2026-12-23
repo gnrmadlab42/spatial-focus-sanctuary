@@ -4,20 +4,40 @@
     <uses-feature android:name="android.hardware.vr.headtracking" android:required="false" />
 
     <application
+        android:name=".SpatialApplication"
         android:allowBackup="true"
         android:label="Spatial Focus Sanctuary"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AppCompat.NoActionBar">
-        <meta-data android:name="pvr.app.type" android:value="vr" />
+        android:theme="@style/Theme.SpatialApp">
         <activity
-            android:name=".MainActivity"
+            android:name=".LaunchActivity"
             android:exported="true"
-            android:configChanges="orientation|screenSize|keyboardHidden"
-            android:screenOrientation="landscape">
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|uiMode|keyboardHidden|navigation|keyboard"
+            android:theme="@style/Theme.SpatialApp">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Official PICO OS 6 Spatial WindowContainer metadata -->
+            <meta-data
+                android:name="pico.spatial.windowcontainer.id"
+                android:value="spatial_focus_sanctuary" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.style"
+                android:value="1" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.defaultsize"
+                android:value="1600x900" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.resizetype"
+                android:value="2" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.worldscaletype"
+                android:value="1" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.materialbackground"
+                android:value="1" />
         </activity>
     </application>
 </manifest>
